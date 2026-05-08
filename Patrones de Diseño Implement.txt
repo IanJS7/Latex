@@ -1,0 +1,83 @@
+\section{Patrones de Diseño Implementados}
+Para que el código fuera profesional y no solo un conjunto de funciones aisladas, apliqué varios patrones de diseño que garantizan que la app sea fácil de mantener y escalar. Esto es lo que más me ayudó a que el frontend y el backend se entendieran sin problemas:
+
+\subsection{Patrón Repository (Backend - Java)}
+Este patrón lo usé para que mi lógica de negocio no tenga que saber cómo se guardan los datos en MySQL. Solo utilizo una interfaz que extiende de JpaRepository y ella se encarga de todo el trabajo de persistencia.
+
+\begin{lstlisting}[language=Java]
+@Repository
+public interface SongRepository extends JpaRepository<Song, Long> {
+    List<Song> findByArtist(String artist);
+    List<Song> findByTitleContainingIgnoreCase(String title);
+}
+\end{lstlisting}
+
+\subsection{Data Transfer Object - DTO (Backend)}
+El patrón DTO lo apliqué para mover los datos entre el servidor en Render y la app de Flutter. En lugar de mandar la entidad completa de la base de datos, uso el DTO para enviar solo la información necesaria, lo que hace que la comunicación sea más rápida y segura.
+
+\begin{lstlisting}[language=Java]
+public class SongDTO {
+    private Long id;
+    private String title;
+    private String artist;
+
+    public SongDTO() {}
+
+    public SongDTO(Long id, String title, String artist) {
+        this.id = id;
+        this.title = title;
+        this.artist = artist;
+    }
+
+    public Long getId() { return id; }
+    public String getTitle() { return title; }
+    public String getArtist() { return artist; }
+}
+\end{lstlisting}
+
+\subsection{Singleton (Frontend - Flutter)}
+En la parte de Flutter, usé el patrón Singleton para mi clase \texttt{ApiService}. Esto asegura que en toda la aplicación solo exista una instancia de la conexión a la API, evitando que se desperdicie memoria creando el mismo objeto varias veces.
+
+\begin{lstlisting}[language=Java]
+class ApiService {
+  static final ApiService _instance = ApiService._internal();
+  factory ApiService() => _instance;
+  ApiService._internal();
+  
+  final String baseUrl = "https://music-social-catalog.onrender.com/api";
+}
+\end{lstlisting}
+
+\subsection{Patrón Observer (State Management en Flutter)}
+Para que la interfaz se actualice solita cuando borro una canción, usé el patrón Observer mediante \texttt{ChangeNotifier}. El "sujeto" (mi provider) notifica a los "observadores" (los widgets de la pantalla) para que se refresquen en cuanto hay un cambio en los datos.
+
+\begin{lstlisting}[language=Java]
+class MusicProvider extends ChangeNotifier {
+  List<Song> _songs = [];
+  List<Song> get songs => _songs;
+
+  void removeSong(int id) {
+    _songs.removeWhere((s) => s.id == id);
+    notifyListeners();
+  }
+}
+\end{lstlisting}
+
+\subsection{Patrón Factory Method (Frontend - Flutter)}
+Finalmente, usé un patrón Factory en mis modelos de Flutter para gestionar la creación de objetos a partir del JSON que recibo de la API. Esto centraliza la lógica de conversión y evita errores al procesar los datos de MySQL.
+
+\begin{lstlisting}[language=Java]
+class Song {
+  final int id;
+  final String title;
+
+  Song({required this.id, required this.title});
+
+  factory Song.fromJson(Map<String, dynamic> json) {
+    return Song(
+      id: json['id'],
+      title: json['title'],
+    );
+  }
+}
+\end{lstlisting}
